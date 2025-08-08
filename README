@@ -1,0 +1,72 @@
+Using Harbor `https://goharbor.io/`
+
+This can be done on either virtual machine or on a Rapsberry pi or local self hosted server.
+
+PreRequisite:
+Docker and Docker Compose
+```
+sudo apt update && sudo apt upgrade -y
+curl -fsSL https://get.docker.com | sh
+sudo usermod -aG docker $USER
+sudo apt install docker-compose-plugin -y
+```
+
+
+1. Download Harbor
+```
+wget https://github.com/goharbor/harbor/releases/download/v2.11.0/harbor-online-installer-v2.11.0.tgz
+tar xzvf harbor-online-installer-v2.11.0.tgz
+cd harbor
+```
+
+2. Edit Configuration
+
+```
+cp harbor.yml.tmpl harbor.yml
+nano harbor.yml
+```
+Set hostname to your server’s domain/IP.
+Enable https (needs SSL cert).
+Change harbor_admin_password to something strong.
+
+3. Install Harbor
+`./install.sh`
+
+
+For Self-Signed SSL Certificate (Optional for HTTPS)
+```
+sudo apt install openssl -y
+mkdir ~/certs && cd ~/certs
+openssl req -newkey rsa:4096 -nodes -sha256 -keyout cert.key -x509 -days 365 -out cert.crt
+```
+Update harbor.yml to point to `~/certs/cert.crt` and `~/certs/cert.key`.
+
+Now if only HTTP configure the machine to push or pull the docker from a HTTP server:
+```
+sudo nano /etc/docker/daemon.json
+```
+Add:
+```
+{
+  "insecure-registries": ["192.168.1.50"]
+}
+```
+```sudo systemctl restart docker```
+
+After that Login from the machine
+```
+docker login 192.168.1.50
+# Enter admin + password
+
+docker tag myapp:latest 192.168.1.50/myproject/myapp:latest
+docker push 192.168.1.50/myproject/myapp:latest
+```
+
+
+Optional Add-ons
+Trivy Vulnerability Scanning (enabled in Harbor settings).
+
+Replication to another registry (for backups).
+
+Helm Chart Storage for Kubernetes deployments.
+
